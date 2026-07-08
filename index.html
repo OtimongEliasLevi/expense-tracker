@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Expense Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ===================== AUTH SCREEN ===================== -->
+<section id="auth-screen" class="auth-screen">
+  <div class="auth-card">
+    <div class="brand">
+      <span class="brand-mark">§</span>
+      <div>
+        <h1>Ledger</h1>
+        <p class="brand-sub">A quiet place to keep the books</p>
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">Log in</button>
+      <button class="auth-tab" data-tab="register">Register</button>
+    </div>
+
+    <form id="login-form" class="auth-form">
+      <label>Email
+        <input type="email" id="login-email" required placeholder="you@example.com">
+      </label>
+      <label>Password
+        <input type="password" id="login-password" required placeholder="••••••••">
+      </label>
+      <p class="form-error" id="login-error"></p>
+      <button type="submit" class="btn btn-primary btn-full">Log in</button>
+    </form>
+
+    <form id="register-form" class="auth-form hidden">
+      <label>Name
+        <input type="text" id="register-name" required placeholder="Jordan Blake">
+      </label>
+      <label>Email
+        <input type="email" id="register-email" required placeholder="you@example.com">
+      </label>
+      <label>Password
+        <input type="password" id="register-password" required placeholder="At least 6 characters">
+      </label>
+      <p class="form-error" id="register-error"></p>
+      <button type="submit" class="btn btn-primary btn-full">Create account</button>
+    </form>
+
+    <p class="auth-note">Everything is stored privately in this browser — no server, no account leaves your machine.</p>
+  </div>
+</section>
+
+<!-- ===================== APP SHELL ===================== -->
+<div id="app" class="app hidden">
+
+  <aside class="sidebar">
+    <div class="brand brand-compact">
+      <span class="brand-mark">§</span>
+      <h1>Ledger</h1>
+    </div>
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard">Dashboard</button>
+      <button class="nav-item" data-view="transactions">Transactions</button>
+      <button class="nav-item" data-view="reports">Monthly report</button>
+      <button class="nav-item" data-view="charts">Charts</button>
+      <button class="nav-item" data-view="settings">Settings</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <span class="avatar" id="user-avatar">J</span>
+        <div>
+          <div class="user-name" id="user-name-label">—</div>
+          <div class="user-email" id="user-email-label">—</div>
+        </div>
+      </div>
+      <button id="logout-btn" class="btn btn-ghost btn-full">Log out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- top bar -->
+    <header class="topbar">
+      <div>
+        <h2 id="view-title">Dashboard</h2>
+        <p id="view-date" class="muted"></p>
+      </div>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn btn-icon" title="Toggle dark / light">◐</button>
+        <button id="add-transaction-btn" class="btn btn-primary">+ Add transaction</button>
+      </div>
+    </header>
+
+    <!-- ============ DASHBOARD VIEW ============ -->
+    <section id="view-dashboard" class="view active">
+      <div class="cards">
+        <div class="card card-income">
+          <span class="card-label">Total income</span>
+          <span class="card-value mono" id="stat-income">$0.00</span>
+        </div>
+        <div class="card card-expense">
+          <span class="card-label">Total expenses</span>
+          <span class="card-value mono" id="stat-expense">$0.00</span>
+        </div>
+        <div class="card card-balance">
+          <span class="card-label">Current balance</span>
+          <span class="card-value mono" id="stat-balance">$0.00</span>
+        </div>
+        <div class="card card-month">
+          <span class="card-label">This month's spending</span>
+          <span class="card-value mono" id="stat-month">$0.00</span>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Recent activity</h3>
+            <button class="link-btn" data-goto="transactions">View all</button>
+          </div>
+          <table class="ledger-table" id="recent-table">
+            <thead><tr><th>Date</th><th>Title</th><th>Category</th><th class="right">Amount</th></tr></thead>
+            <tbody></tbody>
+          </table>
+          <p class="empty-state hidden" id="recent-empty">No entries yet. The first line of the ledger is waiting.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Income vs. expense</h3></div>
+          <canvas id="chart-mini-bar" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TRANSACTIONS VIEW ============ -->
+    <section id="view-transactions" class="view">
+      <div class="panel">
+        <div class="filters">
+          <input type="text" id="filter-search" placeholder="Search by title…">
+          <select id="filter-type">
+            <option value="all">All types</option>
+            <option value="Income">Income</option>
+            <option value="Expense">Expense</option>
+          </select>
+          <select id="filter-category">
+            <option value="all">All categories</option>
+          </select>
+          <input type="date" id="filter-date-from" title="From date">
+          <input type="date" id="filter-date-to" title="To date">
+          <input type="number" id="filter-amount-min" placeholder="Min $">
+          <input type="number" id="filter-amount-max" placeholder="Max $">
+          <button id="filter-reset" class="btn btn-ghost">Reset</button>
+          <button id="export-csv" class="btn btn-ghost">Export CSV</button>
+        </div>
+
+        <table class="ledger-table" id="transactions-table">
+          <thead>
+            <tr>
+              <th data-sort="date">Date ↕</th>
+              <th data-sort="title">Title ↕</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th class="right" data-sort="amount">Amount ↕</th>
+              <th class="right">Running balance</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <p class="empty-state hidden" id="transactions-empty">Nothing matches yet — try widening your filters, or add a new entry.</p>
+
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </section>
+
+    <!-- ============ REPORTS VIEW ============ -->
+    <section id="view-reports" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Monthly report</h3>
+          <input type="month" id="report-month">
+        </div>
+        <div class="report-grid">
+          <div class="report-stat"><span class="muted">Income</span><span class="mono" id="report-income">$0.00</span></div>
+          <div class="report-stat"><span class="muted">Expenses</span><span class="mono" id="report-expense">$0.00</span></div>
+          <div class="report-stat"><span class="muted">Savings</span><span class="mono" id="report-savings">$0.00</span></div>
+          <div class="report-stat"><span class="muted">Spending rate</span><span class="mono" id="report-rate">0%</span></div>
+        </div>
+        <h4 class="section-sub">By category</h4>
+        <table class="ledger-table" id="report-category-table">
+          <thead><tr><th>Category</th><th class="right">Amount</th><th class="right">Share</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ CHARTS VIEW ============ -->
+    <section id="view-charts" class="view">
+      <div class="split">
+        <div class="panel">
+          <div class="panel-head"><h3>Expense distribution by category</h3></div>
+          <canvas id="chart-pie"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Income vs. expense — last 6 months</h3></div>
+          <canvas id="chart-bar"></canvas>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Balance over time</h3></div>
+        <canvas id="chart-line"></canvas>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS VIEW ============ -->
+    <section id="view-settings" class="view">
+      <div class="panel">
+        <h3>Profile</h3>
+        <form id="profile-form" class="stacked-form">
+          <label>Name <input type="text" id="settings-name"></label>
+          <label>Email <input type="email" id="settings-email"></label>
+          <label>Currency
+            <select id="settings-currency">
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+              <option value="₹">INR (₹)</option>
+              <option value="¥">JPY (¥)</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary">Save changes</button>
+          <p class="form-success hidden" id="profile-saved">Profile updated.</p>
+        </form>
+      </div>
+      <div class="panel">
+        <h3>Danger zone</h3>
+        <p class="muted">Remove every transaction from this account. This can't be undone.</p>
+        <button id="clear-data-btn" class="btn btn-danger">Delete all transactions</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ ADD/EDIT TRANSACTION MODAL ============ -->
+<div id="modal-backdrop" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal-title">New transaction</h3>
+      <button id="modal-close" class="btn btn-icon">✕</button>
+    </div>
+    <form id="transaction-form" class="stacked-form">
+      <input type="hidden" id="tx-id">
+      <div class="type-toggle">
+        <button type="button" class="type-opt active" data-type="Expense">Expense</button>
+        <button type="button" class="type-opt" data-type="Income">Income</button>
+      </div>
+      <label>Title <input type="text" id="tx-title" required placeholder="e.g. Grocery run"></label>
+      <label>Amount <input type="number" id="tx-amount" required min="0.01" step="0.01" placeholder="0.00"></label>
+      <label>Category
+        <select id="tx-category" required></select>
+      </label>
+      <label>Date <input type="date" id="tx-date" required></label>
+      <label>Notes <input type="text" id="tx-notes" placeholder="Optional"></label>
+      <p class="form-error" id="tx-error"></p>
+      <div class="modal-actions">
+        <button type="button" id="tx-cancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
